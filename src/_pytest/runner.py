@@ -43,6 +43,8 @@ from _pytest.warning_types import PytestRemovedIn11Warning
 if sys.version_info < (3, 11):
     from exceptiongroup import BaseExceptionGroup
 
+TEARDOWN_OUTCOME = (*TEST_OUTCOME, BaseExceptionGroup)
+
 if TYPE_CHECKING:
     from _pytest.main import Session
     from _pytest.terminal import TerminalReporter
@@ -710,7 +712,7 @@ class SetupState:
                 fin = finalizers.pop()
                 try:
                     fin()
-                except TEST_OUTCOME as e:
+                except TEARDOWN_OUTCOME as e:
                     these_exceptions.append(e)
 
             if len(these_exceptions) == 1:

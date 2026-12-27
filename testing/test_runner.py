@@ -1,6 +1,7 @@
 # mypy: allow-untyped-defs
 from __future__ import annotations
 
+import asyncio
 from functools import partial
 import inspect
 import os
@@ -23,6 +24,7 @@ import pytest
 
 
 if sys.version_info < (3, 11):
+    from exceptiongroup import BaseExceptionGroup
     from exceptiongroup import ExceptionGroup
 
 
@@ -58,6 +60,23 @@ class TestSetupState:
             ss.setup(item)
         with pytest.raises(ValueError):
             ss.setup(item)
+
+    def test_teardown_base_exception_group_runs_remaining_finalizers(
+        self, pytester: Pytester
+    ) -> None:
+        ran = []
+
+        def failing_finalizer():
+            raise BaseExceptionGroup("oops", [asyncio.CancelledError("cancelled")])
+
+        item = pytester.getitem("def test_func(): pass")
+        ss = item.session._setupstate
+        ss.setup(item)
+        ss.addfinalizer(lambda: ran.append("after"), item)
+        ss.addfinalizer(failing_finalizer, item)
+        with pytest.raises(BaseExceptionGroup):
+            ss.teardown_exact(None)
+        assert ran == ["after"]
 
     def test_teardown_multiple_one_fails(self, pytester: Pytester) -> None:
         r = []

@@ -1,0 +1,1 @@
+Fixture teardown now continues running remaining finalizers when a finalizer raises a ``BaseExceptionGroup``.
